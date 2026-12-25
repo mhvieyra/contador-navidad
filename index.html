@@ -67,7 +67,7 @@ h1{letter-spacing:-.02em;font-size:8vh;font-size:min(8vh,6.6vw);line-height:1.1}
 
 <a href="https://miguelhzv.com" tabindex="-1"><img id="logo" src="logo.png" alt="Miguel Hernández"></a>
 <div id="radio" aria-hidden="true"><div id="yt"></div></div>
-<button id="play" class="oculto">Apretá OK para poner la música</button>
+<button id="play" class="oculto">Apretá cualquier botón para activar el sonido</button>
 
 <script>
 /* JavaScript clásico a propósito: los navegadores de las teles suelen ser viejos. */
@@ -158,20 +158,22 @@ tic();setInterval(tic,200);
 /* ---------- Música ---------- */
 var yt=null,listo=false,sonando=false;
 window.onYouTubeIframeAPIReady=function(){
-  yt=new YT.Player('yt',{width:'100%',height:'100%',videoId:'5ncPqq-vQos',
-    playerVars:{autoplay:1,loop:1,playlist:'5ncPqq-vQos',playsinline:1,rel:0},
+  yt=new YT.Player('yt',{width:'100%',height:'100%',videoId:'lMT67AHR53o',
+    playerVars:{autoplay:1,loop:1,playlist:'lMT67AHR53o',playsinline:1,rel:0},
     events:{
-      onReady:function(){listo=true;yt.getIframe().tabIndex=-1;yt.setVolume(80);yt.playVideo();setTimeout(function(){if(!sonando)pedir()},2500)},
-      onStateChange:function(e){if(e.data===1){sonando=true;if(!yt.isMuted())ver('play',false)}
+      onReady:function(){listo=true;yt.getIframe().tabIndex=-1;yt.unMute();yt.setVolume(80);yt.playVideo();
+        /* si el navegador bloquea el sonido, cualquier tecla o toque lo activa */
+        setTimeout(function(){if(!sonando&&yt.getPlayerState()!==3)pedir()},4000)},
+      onStateChange:function(e){if(e.data===1){sonando=true;ver('play',false)}
         if(e.data===0){yt.seekTo(0);yt.playVideo()}},
       onError:function(){ver('play',false)}
     }});
 };
 function pedir(){ver('play',true);$('play').focus()}
-function musica(){if(!listo)return;yt.unMute();yt.setVolume(80);yt.playVideo();ver('play',false)}
+function musica(){if(!listo||sonando)return;yt.unMute();yt.setVolume(80);yt.playVideo();ver('play',false)}
 var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.body.appendChild(sc);
-$('play').addEventListener('click',musica);
-addEventListener('keydown',function(e){var k=e.keyCode;if((k===13||k===32||k===415)&&!sonando){e.preventDefault();musica()}});
+addEventListener('click',musica);addEventListener('touchend',musica);
+addEventListener('keydown',function(e){if(!sonando){if(e.keyCode===13||e.keyCode===32)e.preventDefault();musica()}});
 
 /* ---------- Tele: que no se apague ni muestre el cursor ---------- */
 function despierta(){if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').catch(function(){})}
