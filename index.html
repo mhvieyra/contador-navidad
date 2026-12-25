@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Cuánto falta para Navidad?</title>
+<meta name="description" content="Cuenta regresiva hasta Navidad, con nieve y música.">
+<meta name="theme-color" content="#8f0d17">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<style>
+@font-face{font-family:Titulo;src:url(titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texto;src:url(texto.woff2) format("woff2");font-weight:700;font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:#a8101c;background:radial-gradient(ellipse at 50% 38%,#d3202c 0%,#a8101c 48%,#64060f 100%);color:#fff8ec;font-family:Texto,sans-serif;font-weight:700}
+body.quieto{cursor:none}
+#paisaje,#nieve,#luces{position:absolute;left:0;width:100%;pointer-events:none}
+#paisaje{bottom:0;height:40%}
+#nieve{top:0;height:100%}
+#luces{top:0;height:13vh}
+.foco{animation:tit 2.4s infinite}
+.foco.b{animation-delay:-.8s}.foco.c{animation-delay:-1.6s}
+@keyframes tit{0%,100%{opacity:1}50%{opacity:.35}}
+#centro{position:absolute;left:0;right:0;top:13vh;text-align:center}
+h1{font-family:Titulo,serif;font-weight:400;font-size:9vh;font-size:min(9vh,8vw);line-height:1.1}
+#reloj{margin-top:6vh;display:flex;justify-content:center}
+.caja{position:relative;margin:0 1.1vw;padding:3.2vh 1.6vw 2.4vh;background:#7a0913;border-radius:2vh}
+.caja svg{position:absolute;left:-1.5%;top:-3.2vh;width:103%;height:6.4vh}
+.num{font-family:Titulo,serif;font-size:28vh;font-size:min(28vh,15vw);line-height:1;white-space:nowrap}
+.num i{display:inline-block;width:.64em;text-align:center;font-style:normal}
+.rot{margin-top:1vh;font-size:3.6vh;font-size:min(3.6vh,2.6vw)}
+.oculto{display:none!important}
+#final{font-family:Titulo,serif;font-size:46vh;line-height:1;margin-top:3vh}
+#fiesta h1{font-size:23vh;font-size:min(23vh,14.5vw);margin-top:9vh}
+#fiesta p{font-size:5vh;font-size:min(5vh,4.4vw);margin-top:3vh}
+#logo{position:absolute;left:3vw;bottom:4.5vh;width:17vw;min-width:130px}
+#radio{position:absolute;right:3vw;bottom:4.5vh;width:356px;height:200px;border:5px solid #fff8ec;border-radius:12px;overflow:hidden;background:#3c040a}
+#radio iframe,#radio>div{width:100%;height:100%;display:block;border:0}
+#play{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);padding:2vh 2.6vw;border:0;border-radius:99px;background:#fff8ec;color:#8f0d17;font:700 3.6vh Texto,sans-serif;font-size:3.4vh;font-size:min(3.4vh,4.4vw);white-space:nowrap;cursor:pointer}
+#play:focus{outline:.7vh solid #ffc94a;outline-offset:.5vh}
+@media (max-aspect-ratio:1/1){
+ #centro{top:15vh}
+ #reloj{flex-wrap:wrap;margin-top:7vh}
+ .caja{margin:0 1.2vw 5vh;padding:3vh 2.4vw 1.6vh}
+ .num{font-size:min(13vh,18vw)}.rot{font-size:2.2vh}
+ #final{font-size:34vh}
+ #radio{width:213px;height:200px;right:4vw;bottom:3vh}
+ #logo{left:4vw;bottom:3.5vh}
+ #play{bottom:calc(5vh + 205px)}
+}
+@media (prefers-reduced-motion:reduce){.foco{animation:none}}
+</style>
+</head>
+<body>
+<svg id="luces" preserveAspectRatio="none" aria-hidden="true"></svg>
+<svg id="paisaje" viewBox="0 0 1600 430" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<canvas id="nieve" aria-hidden="true"></canvas>
+
+<main id="centro">
+  <div id="cuenta">
+    <h1>Falta poco para Navidad</h1>
+    <div id="reloj" role="timer">
+      <div class="caja" id="cd"><div class="num" id="d"></div><div class="rot">días</div></div>
+      <div class="caja"><div class="num" id="h"></div><div class="rot">horas</div></div>
+      <div class="caja"><div class="num" id="m"></div><div class="rot">minutos</div></div>
+      <div class="caja"><div class="num" id="s"></div><div class="rot">segundos</div></div>
+    </div>
+    <div id="final" class="oculto"></div>
+  </div>
+  <div id="fiesta" class="oculto"><h1>¡Feliz Navidad!</h1><p>Felicidades para todos</p></div>
+</main>
+
+<a href="https://miguelhzv.com" tabindex="-1"><img id="logo" src="logo.png" alt="Miguel Hernández"></a>
+<div id="radio"><div id="yt"></div></div>
+<button id="play" class="oculto">Apretá OK para poner la música</button>
+
+<script>
+/* JavaScript clásico a propósito: los navegadores de las teles suelen ser viejos. */
+(function(){
+var $=function(i){return document.getElementById(i)};
+var azar=function(a,b){return a+Math.random()*(b-a)};
+
+/* ---------- Decorado ---------- */
+function pino(x,y,e,c){
+  var s='<g transform="translate('+x+' '+y+') scale('+e+')"><rect x="-8" y="-14" width="16" height="22" fill="#3a0a0c"/>',i;
+  var n=[[70,-10,-95],[56,-62,-140],[40,-112,-182]];
+  for(i=0;i<3;i++){var w=n[i][0],b=n[i][1],t=n[i][2];
+    s+='<path d="M0 '+t+'L'+w+' '+b+'Q0 '+(b+16)+' '+(-w)+' '+b+'Z" fill="'+c+'"/>';
+    var k=.42,yy=t+(b-t)*k,ww=w*k;
+    s+='<path d="M0 '+(t-3)+'L'+ww+' '+yy+'Q'+ww*.6+' '+(yy+9)+' '+ww*.3+' '+(yy-3)+'Q0 '+(yy+13)+' '+(-ww*.35)+' '+(yy-2)+'Q'+(-ww*.7)+' '+(yy+9)+' '+(-ww)+' '+yy+'Z" fill="#fff"/>';}
+  return s+'</g>';
+}
+function arbolGrande(x,y,e){
+  var s=pino(x,y,e,'#14503a'),col=['#ffc94a','#ff5a4f','#fff8ec'],p=[[-34,-22],[8,-18],[42,-20],[-22,-72],[20,-70],[-2,-44],[-10,-118],[14,-121]],i;
+  for(i=0;i<p.length;i++)s+='<circle class="foco '+['a','b','c'][i%3]+'" cx="'+(x+p[i][0]*e)+'" cy="'+(y+p[i][1]*e)+'" r="'+5*e+'" fill="'+col[i%3]+'"/>';
+  var st='',a,r;for(i=0;i<10;i++){a=-Math.PI/2+i*Math.PI/5;r=(i%2?8:19)*e;st+=(x+Math.cos(a)*r)+','+(y-188*e+Math.sin(a)*r)+' ';}
+  return s+'<polygon points="'+st+'" fill="#ffc94a"/>';
+}
+var t='<path d="M0 250Q260 130 560 225T1130 200T1600 215V430H0Z" fill="#f0c9c6"/>';
+[[70,232,.5],[150,205,.62],[235,195,.48],[640,238,.5],[730,240,.62],[1010,215,.55],[1090,205,.7],[1500,210,.6],[1570,215,.48]].forEach(function(p){t+=pino(p[0],p[1],p[2],'#4b2a2e')});
+t+='<path d="M0 330Q330 235 720 300T1600 270V430H0Z" fill="#fbe9e6"/>';
+/* casita */
+t+='<g transform="translate(1010 292)"><path d="M62-128h24v50H62z" fill="#5b1015"/><path d="M58-134h32v10H58z" fill="#fff"/><path d="M-90-70H90V6H-90z" fill="#7d2a1f"/><path d="M-112-62L0-142L112-62Z" fill="#4a0d12"/><path d="M-118-58Q-60-108 0-150Q60-108 118-58Q100-48 84-62Q62-50 44-68Q22-54 0-72Q-24-54 -46-68Q-66-50 -86-62Q-102-48 -118-58Z" fill="#fff"/><path d="M-15-42H17V8H-15z" fill="#3a0a0c"/><path d="M-70-44h36v28h-36zM36-44h36v28H36z" fill="#ffc94a"/><path d="M-52-44v28M-70-30h36M54-44v28M36-30h36" stroke="#4a0d12" stroke-width="3"/></g>';
+t+=arbolGrande(470,318,1.25)+pino(330,322,.85,'#1d5c44')+pino(1210,300,.8,'#1d5c44');
+t+='<path d="M0 372Q420 300 860 350T1600 335V430H0Z" fill="#fff"/>';
+$('paisaje').innerHTML=t;
+
+function luces(){
+  var W=innerWidth,H=innerHeight*.13,n=Math.max(3,Math.round(W/330)),a=W/n,s='',i,j,c=['#ffc94a','#4fd08a','#fff8ec','#ff9a3d'],k=0;
+  $('luces').setAttribute('viewBox','0 0 '+W+' '+H);
+  for(i=0;i<n;i++){
+    s+='<path d="M'+i*a+' 0Q'+(i+.5)*a+' '+H*1.1+' '+(i+1)*a+' 0" fill="none" stroke="#3c040a" stroke-width="'+H*.03+'"/>';
+    for(j=1;j<6;j++){var u=j/6,x=(i+u)*a,y=2*u*(1-u)*H*1.1;
+      s+='<g class="foco '+['a','b','c'][k%3]+'"><rect x="'+(x-H*.045)+'" y="'+(y-H*.02)+'" width="'+H*.09+'" height="'+H*.1+'" fill="#3c040a"/><ellipse cx="'+x+'" cy="'+(y+H*.2)+'" rx="'+H*.085+'" ry="'+H*.14+'" fill="'+c[k%4]+'"/></g>';k++;}
+  }
+  $('luces').innerHTML=s;
+}
+[].forEach.call(document.querySelectorAll('.caja'),function(c){
+  c.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 24Q4 8 24 11Q44 0 70 8Q98-2 124 7Q152 0 174 10Q197 8 198 24Q194 38 182 27Q170 24 164 32Q156 40 146 28Q120 22 104 28Q94 38 84 27Q60 22 48 30Q38 40 28 28Q10 38 2 24Z" fill="#fff"/></svg>');
+});
+
+/* ---------- Nieve ---------- */
+var cv=$('nieve'),cx=cv.getContext('2d'),W,H,co=[],mult=1;
+function medir(){W=cv.width=innerWidth;H=cv.height=innerHeight;luces();
+  var n=Math.min(190,Math.round(W*H/9000));co=[];
+  for(var i=0;i<n;i++)co.push({x:azar(0,W),y:azar(0,H),r:azar(.0018,.0062)*Math.max(H,500),f:azar(0,6.28)});}
+var ant=0;
+function nevar(ts){
+  var dt=Math.min(60,ts-ant)/1000;ant=ts;
+  cx.clearRect(0,0,W,H);cx.fillStyle='rgba(255,255,255,.88)';cx.beginPath();
+  for(var i=0;i<co.length;i++){var p=co[i];p.f+=dt;p.y+=p.r*17*dt*mult;p.x+=Math.sin(p.f)*p.r*3*dt;
+    if(p.y>H+p.r){p.y=-p.r;p.x=azar(0,W)}
+    cx.moveTo(p.x+p.r,p.y);cx.arc(p.x,p.y,p.r,0,6.283);}
+  cx.fill();requestAnimationFrame(nevar);
+}
+addEventListener('resize',medir);medir();requestAnimationFrame(nevar);
+
+/* ---------- Reloj ---------- */
+var desfase=0,q=/[?&]prueba=(\d+)/.exec(location.search),meta=null;
+function ahora(){return Date.now()+desfase}
+if(q)meta=Date.now()+q[1]*1000;
+else try{ /* corrige la hora si el reloj de la tele está mal */
+  var x=new XMLHttpRequest(),t0=Date.now();x.open('HEAD',location.pathname+'?h='+t0);
+  x.onload=function(){var f=Date.parse(x.getResponseHeader('Date'));
+    if(f){var o=f+500-(t0+Date.now())/2;if(Math.abs(o)>3000)desfase=o;}};x.send();
+}catch(e){}
+function pone(id,v){var s=(v<10?'0':'')+v,e=$(id);if(e.v===s)return;e.v=s;e.innerHTML='<i>'+s.split('').join('</i><i>')+'</i>';}
+function ver(id,si){$(id).className=$(id).className.replace(/ ?oculto/g,'')+(si?'':' oculto')}
+function tic(){
+  var n=new Date(ahora()),fiesta,falta;
+  if(meta!==null){falta=meta-Date.now();fiesta=falta<=0}
+  else{fiesta=n.getMonth()===11&&n.getDate()===25;
+    var a=n.getFullYear();if(n>=new Date(a,11,25))a++;falta=new Date(a,11,25)-n;}
+  ver('cuenta',!fiesta);ver('fiesta',fiesta);mult=fiesta?1.8:1;
+  if(!fiesta){
+    var s=Math.ceil(falta/1000),d=Math.floor(s/86400),ult=s<=10;
+    ver('reloj',!ult);ver('final',ult);$('final').textContent=s;
+    ver('cd',d>0);pone('d',d);pone('h',Math.floor(s/3600)%24);pone('m',Math.floor(s/60)%60);pone('s',s%60);
+  }
+}
+tic();setInterval(tic,200);
+
+/* ---------- Música ---------- */
+var yt=null,listo=false,sonando=false;
+window.onYouTubeIframeAPIReady=function(){
+  yt=new YT.Player('yt',{width:'100%',height:'100%',videoId:'5ncPqq-vQos',
+    playerVars:{autoplay:1,loop:1,playlist:'5ncPqq-vQos',playsinline:1,rel:0},
+    events:{
+      onReady:function(){listo=true;yt.setVolume(80);yt.playVideo();setTimeout(function(){if(!sonando)pedir()},2500)},
+      onStateChange:function(e){if(e.data===1){sonando=true;if(!yt.isMuted())ver('play',false)}
+        if(e.data===0){yt.seekTo(0);yt.playVideo()}},
+      onError:function(){ver('play',false)}
+    }});
+};
+function pedir(){ver('play',true);$('play').focus()}
+function musica(){if(!listo)return;yt.unMute();yt.setVolume(80);yt.playVideo();ver('play',false)}
+var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.body.appendChild(sc);
+$('play').addEventListener('click',musica);
+addEventListener('keydown',function(e){var k=e.keyCode;if((k===13||k===32||k===415)&&!sonando){e.preventDefault();musica()}});
+
+/* ---------- Tele: que no se apague ni muestre el cursor ---------- */
+function despierta(){if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').catch(function(){})}
+despierta();document.addEventListener('visibilitychange',despierta);addEventListener('click',despierta);
+var cu;function cursor(){document.body.className='';clearTimeout(cu);cu=setTimeout(function(){document.body.className='quieto'},3000)}
+addEventListener('mousemove',cursor);cursor();
+})();
+</script>
+</body>
+</html>
